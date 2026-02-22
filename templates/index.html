@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="theme-color" content="#4f46e5">
+    <title>Happy Wheelers – College Ride Sharing</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="landing-body">
+
+<!-- Flash Messages -->
+<div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <span>{{ message }}</span>
+                <button onclick="this.parentElement.remove()">✕</button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<div class="landing-container">
+    <!-- Hero Section -->
+    <div class="hero">
+        <div class="hero-emoji">🛵</div>
+        <h1 class="hero-title">Happy Wheelers</h1>
+        <p class="hero-subtitle">College-only ride sharing platform.<br>Split the cost, share the journey.</p>
+        <div class="hero-badges">
+            <span class="hero-badge">🏫 College Exclusive</span>
+            <span class="hero-badge">💰 Max ₹75 Share</span>
+            <span class="hero-badge">🔒 Verified Students</span>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <div class="features">
+        <div class="feature-card">
+            <div class="feature-icon">🏍️</div>
+            <h3>Ride as a Rider</h3>
+            <p>Share your commute, split petrol costs automatically</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🙋</div>
+            <h3>Ride as Pillion</h3>
+            <p>Find verified college mates heading your way</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🗺️</div>
+            <h3>Smart Cost Split</h3>
+            <p>Google Maps powered distance & fair cost calculation</p>
+        </div>
+    </div>
+
+    <!-- CTA Buttons -->
+    <div class="hero-cta">
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Get Started 🚀</a>
+        <a href="{{ url_for('login') }}" class="btn btn-outline btn-lg">Login</a>
+    </div>
+
+    <p class="landing-footer">Only for college students with valid ID cards</p>
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

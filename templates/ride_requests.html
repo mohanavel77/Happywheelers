@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Ride Requests – Happy Wheelers{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <a href="{{ url_for('rider_dashboard') }}" class="back-btn">← Back</a>
+        <h2>Ride Requests</h2>
+    </div>
+
+    <div class="ride-info-banner">
+        <span>📍 {{ ride.start_location }}</span>
+        <span>→</span>
+        <span>🏁 {{ ride.destination }}</span>
+        <span class="status-badge status-{{ ride.status }}">{{ ride.status | capitalize }}</span>
+    </div>
+
+    {% if requests %}
+        {% for req in requests %}
+        <div class="request-card-full request-{{ req.status }}">
+            <div class="pillion-info">
+                <div class="rider-avatar">{{ req.pillion.name[0].upper() }}</div>
+                <div>
+                    <strong>{{ req.pillion.name }}</strong>
+                    <p>{{ req.pillion.college_name }}</p>
+                    <p>{{ req.pillion.phone }}</p>
+                    <span>⭐ {{ req.pillion.rating }}</span>
+                </div>
+                <span class="status-badge status-{{ req.status }}">{{ req.status | capitalize }}</span>
+            </div>
+
+            <div class="request-time">Requested: {{ req.created_at.strftime('%d %b, %I:%M %p') }}</div>
+
+            <div class="request-actions">
+                {% if req.status == 'pending' %}
+                <a href="{{ url_for('handle_request', req_id=req.id, action='accept') }}" class="btn btn-primary">✅ Accept</a>
+                <a href="{{ url_for('handle_request', req_id=req.id, action='reject') }}" class="btn btn-danger">❌ Reject</a>
+                {% elif req.status == 'accepted' %}
+                <a href="{{ url_for('handle_request', req_id=req.id, action='complete') }}"
+                   class="btn btn-primary"
+                   onclick="return confirm('Mark this ride as completed?')">✅ Mark Complete</a>
+                <a href="{{ url_for('rate_user', req_id=req.id) }}" class="btn btn-secondary">⭐ Rate</a>
+                {% elif req.status == 'completed' %}
+                <a href="{{ url_for('rate_user', req_id=req.id) }}" class="btn btn-secondary">⭐ Rate Pillion</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <h3>No requests yet</h3>
+            <p>Pillions will send requests when they see your ride.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

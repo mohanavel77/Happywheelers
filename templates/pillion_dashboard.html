@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Pillion Dashboard – Happy Wheelers{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Welcome Card -->
+    <div class="welcome-card pillion-welcome">
+        <div class="welcome-info">
+            <h2>Hey, {{ current_user.name.split()[0] }}! 🙋</h2>
+            <p>{{ current_user.college_name }}</p>
+            <div class="rating-stars">⭐ {{ current_user.rating }}/5.0</div>
+        </div>
+    </div>
+
+    <!-- Filter Section -->
+    <div class="filter-section">
+        <h3>🔍 Find Rides</h3>
+        <form method="GET" class="filter-form">
+            <div class="filter-row">
+                <input type="text" name="area" class="form-input filter-input"
+                       placeholder="📍 Area / Start location"
+                       value="{{ area_filter }}">
+                <input type="text" name="destination" class="form-input filter-input"
+                       placeholder="🏁 Destination"
+                       value="{{ dest_filter }}">
+            </div>
+            <div class="filter-row">
+                <button type="submit" class="btn btn-primary flex-1">Search 🔍</button>
+                <a href="{{ url_for('pillion_dashboard') }}" class="btn btn-outline flex-1">Clear ✕</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Available Rides -->
+    <div class="section-header">
+        <h3>Available Rides</h3>
+        <span class="count-badge">{{ rides | length }}</span>
+    </div>
+
+    {% if rides %}
+        {% for ride in rides %}
+        <div class="ride-card">
+            <div class="ride-card-header">
+                <div class="ride-route">
+                    <span class="route-from">📍 {{ ride.start_location }}</span>
+                    <span class="route-arrow">→</span>
+                    <span class="route-to">🏁 {{ ride.destination }}</span>
+                </div>
+            </div>
+
+            <!-- Rider Info -->
+            <div class="rider-info-row">
+                <div class="rider-avatar">{{ ride.rider.name[0].upper() }}</div>
+                <div class="rider-details">
+                    <strong>{{ ride.rider.name }}</strong>
+                    <span>{{ ride.rider.bike_name }} &nbsp;•&nbsp; ⭐{{ ride.rider.rating }}</span>
+                </div>
+                <div class="amount-pill">₹{{ ride.calculated_amount }}</div>
+            </div>
+
+            <div class="ride-meta">
+                <span>📏 {{ ride.distance }} km</span>
+                <span>⛽ ₹{{ ride.petrol_price }}/L</span>
+                <span>🏫 {{ ride.rider.college_name[:20] }}...</span>
+            </div>
+
+            <div class="ride-time">🕐 {{ ride.created_at.strftime('%d %b, %I:%M %p') }}</div>
+
+            <!-- Check if pillion already requested -->
+            {% set already_requested = ride.requests | selectattr('pillion_id', 'equalto', current_user.id) | list %}
+            {% if already_requested %}
+                <div class="request-status status-{{ already_requested[0].status }}">
+                    Request {{ already_requested[0].status | capitalize }}
+                </div>
+            {% else %}
+                <a href="{{ url_for('send_request', ride_id=ride.id) }}"
+                   class="btn btn-primary btn-full"
+                   onclick="return confirm('Send ride request to {{ ride.rider.name }}?')">
+                    Request Ride 🙋
+                </a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>No rides found</h3>
+            <p>No available rides match your search. Try different filters.</p>
+        </div>
+    {% endif %}
+
+    <!-- My Requests -->
+    {% if my_requests %}
+    <div class="section-header" style="margin-top: 2rem;">
+        <h3>My Requests</h3>
+    </div>
+
+    {% for req in my_requests %}
+    <div class="request-card request-{{ req.status }}">
+        <div class="request-route">
+            <span>📍 {{ req.ride.start_location }}</span>
+            <span class="route-arrow">→</span>
+            <span>🏁 {{ req.ride.destination }}</span>
+        </div>
+        <div class="request-meta">
+            <span>🏍️ {{ req.ride.rider.name }}</span>
+            <span>💰 ₹{{ req.ride.calculated_amount }}</span>
+            <span class="status-badge status-{{ req.status }}">{{ req.status | capitalize }}</span>
+        </div>
+        {% if req.status == 'pending' %}
+        <a href="{{ url_for('cancel_request', req_id=req.id) }}" class="btn btn-sm btn-danger"
+           onclick="return confirm('Cancel this request?')">Cancel</a>
+        {% elif req.status == 'completed' %}
+        <a href="{{ url_for('rate_user', req_id=req.id) }}" class="btn btn-sm btn-secondary">⭐ Rate Rider</a>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+</div>
+{% endblock %}

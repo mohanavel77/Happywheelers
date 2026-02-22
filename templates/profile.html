@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Profile – Happy Wheelers{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <h2>My Profile</h2>
+    </div>
+
+    <div class="profile-card">
+        <div class="profile-avatar">{{ current_user.name[0].upper() }}</div>
+        <h2 class="profile-name">{{ current_user.name }}</h2>
+        <span class="nav-badge {% if current_user.role == 'rider' %}badge-rider{% else %}badge-pillion{% endif %}">
+            {{ current_user.role | capitalize }}
+        </span>
+        <div class="rating-stars large">⭐ {{ current_user.rating }}/5.0</div>
+    </div>
+
+    <div class="profile-details">
+        <div class="detail-row"><span>📧 Email</span><span>{{ current_user.email }}</span></div>
+        <div class="detail-row"><span>📞 Phone</span><span>{{ current_user.phone }}</span></div>
+        <div class="detail-row"><span>🏫 College</span><span>{{ current_user.college_name }}</span></div>
+        <div class="detail-row"><span>🆔 Reg No.</span><span>{{ current_user.reg_no }}</span></div>
+        <div class="detail-row"><span>📍 Area</span><span>{{ current_user.area }}</span></div>
+        <div class="detail-row"><span>⚧ Gender</span><span>{{ current_user.gender | capitalize }}</span></div>
+        {% if current_user.role == 'rider' %}
+        <div class="detail-row"><span>🏍️ Bike</span><span>{{ current_user.bike_name }}</span></div>
+        <div class="detail-row"><span>⛽ Mileage</span><span>{{ current_user.mileage }} km/L</span></div>
+        {% endif %}
+        {% if current_user.id_card_image %}
+        <div class="detail-row">
+            <span>🪪 ID Card</span>
+            <a href="{{ url_for('static', filename='uploads/' + current_user.id_card_image) }}" target="_blank" class="link">View</a>
+        </div>
+        {% endif %}
+        <div class="detail-row"><span>📅 Joined</span><span>{{ current_user.created_at.strftime('%d %b %Y') }}</span></div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% block title %}Create Ride – Happy Wheelers{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <a href="{{ url_for('rider_dashboard') }}" class="back-btn">← Back</a>
+        <h2>Create New Ride</h2>
+    </div>
+
+    <form method="POST" id="createRideForm">
+        <div class="form-section">
+            <h3 class="section-title">🗺️ Route Details</h3>
+
+            <div class="form-group">
+                <label class="form-label" for="start_location">Start Location *</label>
+                <input type="text" id="start_location" name="start_location" class="form-input"
+                       placeholder="e.g. Koramangala" required autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="destination">Destination *</label>
+                <input type="text" id="destination" name="destination" class="form-input"
+                       placeholder="e.g. MG Road" required autocomplete="off">
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-full" id="calcDistBtn" onclick="calculateDistance()">
+                📍 Calculate Distance via Maps
+            </button>
+
+            <!-- Map Display -->
+            <div id="mapContainer" style="display:none;" class="map-container">
+                <div id="map"></div>
+                <div class="map-info" id="mapInfo"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="distance">Distance (km) *</label>
+                <input type="number" id="distance" name="distance" class="form-input"
+                       placeholder="Auto-calculated or enter manually" required min="0.1" step="0.1"
+                       oninput="updateCostPreview()">
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h3 class="section-title">⛽ Petrol Details</h3>
+
+            <div class="info-banner">
+                <span>🏍️</span>
+                <span>Your bike: <strong>{{ current_user.bike_name }}</strong> &nbsp;|&nbsp; Mileage: <strong>{{ current_user.mileage }} km/L</strong></span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="petrol_price">Petrol Price (₹/litre) *</label>
+                <input type="number" id="petrol_price" name="petrol_price" class="form-input"
+                       placeholder="e.g. 103" required min="50" max="200" step="0.1"
+                       oninput="updateCostPreview()">
+            </div>
+
+            <!-- Cost Preview -->
+            <div class="cost-preview" id="costPreview" style="display:none;">
+                <h4>💰 Cost Breakdown</h4>
+                <div class="cost-row">
+                    <span>Distance</span><span id="previewDistance">-</span>
+                </div>
+                <div class="cost-row">
+                    <span>Petrol needed</span><span id="previewPetrol">-</span>
+                </div>
+                <div class="cost-row">
+                    <span>Total cost</span><span id="previewTotal">-</span>
+                </div>
+                <div class="cost-row cost-highlight">
+                    <span>🙋 Pillion pays</span><span id="previewPillion">-</span>
+                </div>
+                <p class="cost-note">* Max cap: ₹75 per ride</p>
+            </div>
+        </div>
+
+        <input type="hidden" id="distance_hidden" name="distance_hidden">
+        <button type="submit" class="btn btn-primary btn-full">🚀 Publish Ride</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MILEAGE = {{ current_user.mileage or 40 }};
+
+function updateCostPreview() {
+    const distance = parseFloat(document.getElementById('distance').value);
+    const petrolPrice = parseFloat(document.getElementById('petrol_price').value);
+    const preview = document.getElementById('costPreview');
+
+    if (!distance || !petrolPrice || distance <= 0 || petrolPrice <= 0) {
+        preview.style.display = 'none';
+        return;
+    }
+
+    const petrolNeeded = distance / MILEAGE;
+    const totalCost = petrolNeeded * petrolPrice;
+    let pillionShare = totalCost * 0.5;
+    if (pillionShare > 75) pillionShare = 75;
+
+    document.getElementById('previewDistance').textContent = distance.toFixed(1) + ' km';
+    document.getElementById('previewPetrol').textContent = petrolNeeded.toFixed(2) + ' L';
+    document.getElementById('previewTotal').textContent = '₹' + totalCost.toFixed(2);
+    document.getElementById('previewPillion').textContent = '₹' + pillionShare.toFixed(2);
+
+    preview.style.display = 'block';
+}
+
+function calculateDistance() {
+    const origin = document.getElementById('start_location').value.trim();
+    const destination = document.getElementById('destination').value.trim();
+    if (!origin || !destination) {
+        alert('Please enter both start location and destination.');
+        return;
+    }
+
+    const btn = document.getElementById('calcDistBtn');
+    btn.textContent = '⏳ Calculating...';
+    btn.disabled = true;
+
+    const service = new google.maps.DistanceMatrixService();
+    service.getDistanceMatrix({
+        origins: [origin],
+        destinations: [destination],
+        travelMode: google.maps.TravelMode.DRIVING,
+        unitSystem: google.maps.UnitSystem.METRIC
+    }, (response, status) => {
+        btn.textContent = '📍 Calculate Distance via Maps';
+        btn.disabled = false;
+
+        if (status === 'OK' && response.rows[0].elements[0].status === 'OK') {
+            const element = response.rows[0].elements[0];
+            const distKm = (element.distance.value / 1000).toFixed(1);
+            const duration = element.duration.text;
+
+            document.getElementById('distance').value = distKm;
+
+            // Show map
+            showMap(origin, destination);
+
+            document.getElementById('mapInfo').innerHTML = `
+                <div class="distance-result">
+                    <span>📏 <strong>${distKm} km</strong></span>
+                    <span>⏱️ ${duration}</span>
+                </div>`;
+            document.getElementById('mapContainer').style.display = 'block';
+            updateCostPreview();
+        } else {
+            alert('Could not calculate distance. Please enter manually or check locations.');
+        }
+    });
+}
+
+function showMap(origin, destination) {
+    const map = new google.maps.Map(document.getElementById('map'), {
+        zoom: 10,
+        center: { lat: 12.9716, lng: 77.5946 },
+        disableDefaultUI: true,
+        gestureHandling: 'cooperative'
+    });
+    const directionsService = new google.maps.DirectionsService();
+    const directionsRenderer = new google.maps.DirectionsRenderer({ map });
+
+    directionsService.route({
+        origin,
+        destination,
+        travelMode: google.maps.TravelMode.DRIVING
+    }, (result, status) => {
+        if (status === 'OK') directionsRenderer.setDirections(result);
+    });
+}
+</script>
+<script async defer
+  src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}&libraries=places&callback=initPage">
+</script>
+<script>
+function initPage() { /* Maps loaded */ }
+</script>
+{% endblock %}

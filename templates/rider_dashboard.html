@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Rider Dashboard – Happy Wheelers{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Welcome Card -->
+    <div class="welcome-card rider-welcome">
+        <div class="welcome-info">
+            <h2>Hey, {{ current_user.name.split()[0] }}! 🏍️</h2>
+            <p>{{ current_user.bike_name }} • {{ current_user.mileage }} km/l</p>
+            <div class="rating-stars">⭐ {{ current_user.rating }}/5.0</div>
+        </div>
+        <a href="{{ url_for('create_ride') }}" class="fab-btn">+</a>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <span class="stat-number">{{ rides | selectattr('status', 'equalto', 'available') | list | length }}</span>
+            <span class="stat-label">Active</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-number">{{ rides | selectattr('status', 'equalto', 'completed') | list | length }}</span>
+            <span class="stat-label">Done</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-number">{{ rides | length }}</span>
+            <span class="stat-label">Total</span>
+        </div>
+    </div>
+
+    <!-- New Ride Button (visible on all screens) -->
+    <a href="{{ url_for('create_ride') }}" class="btn btn-primary btn-full create-ride-btn">
+        ➕ Create New Ride
+    </a>
+
+    <!-- Rides List -->
+    <div class="section-header">
+        <h3>Your Rides</h3>
+    </div>
+
+    {% if rides %}
+        {% for ride in rides %}
+        <div class="ride-card ride-card-{{ ride.status }}">
+            <div class="ride-card-header">
+                <div class="ride-route">
+                    <span class="route-from">📍 {{ ride.start_location }}</span>
+                    <span class="route-arrow">→</span>
+                    <span class="route-to">🏁 {{ ride.destination }}</span>
+                </div>
+                <span class="status-badge status-{{ ride.status }}">{{ ride.status | capitalize }}</span>
+            </div>
+
+            <div class="ride-meta">
+                <span>📏 {{ ride.distance }} km</span>
+                <span>⛽ ₹{{ ride.petrol_price }}/L</span>
+                <span class="highlight-amount">💰 ₹{{ ride.calculated_amount }} share</span>
+            </div>
+
+            <div class="ride-time">🕐 {{ ride.created_at.strftime('%d %b, %I:%M %p') }}</div>
+
+            <div class="ride-actions">
+                <a href="{{ url_for('ride_requests', ride_id=ride.id) }}" class="btn btn-sm btn-secondary">
+                    📋 Requests
+                    {% set pending = ride.requests | selectattr('status', 'equalto', 'pending') | list | length %}
+                    {% if pending > 0 %}<span class="badge-count">{{ pending }}</span>{% endif %}
+                </a>
+                {% if ride.status == 'available' %}
+                <a href="{{ url_for('cancel_ride', ride_id=ride.id) }}"
+                   class="btn btn-sm btn-danger"
+                   onclick="return confirm('Cancel this ride?')">❌ Cancel</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🛵</div>
+            <h3>No rides yet</h3>
+            <p>Create your first ride and start earning!</p>
+            <a href="{{ url_for('create_ride') }}" class="btn btn-primary">Create Ride</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

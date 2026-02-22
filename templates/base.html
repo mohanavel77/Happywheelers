@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>{% block title %}Happy Wheelers{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- Navbar -->
+{% if current_user.is_authenticated %}
+<nav class="navbar">
+    <div class="nav-brand">
+        <span class="nav-logo">🛵</span>
+        <span class="nav-title">Happy Wheelers</span>
+    </div>
+    <div class="nav-right">
+        <span class="nav-badge {% if current_user.role == 'rider' %}badge-rider{% else %}badge-pillion{% endif %}">
+            {{ current_user.role | capitalize }}
+        </span>
+        <div class="nav-menu" id="navMenu">
+            <a href="{{ url_for('dashboard') }}" class="nav-item">🏠 Dashboard</a>
+            <a href="{{ url_for('profile') }}" class="nav-item">👤 Profile</a>
+            <a href="{{ url_for('logout') }}" class="nav-item nav-logout">🚪 Logout</a>
+        </div>
+        <button class="nav-hamburger" onclick="toggleMenu()" id="hamburgerBtn">☰</button>
+    </div>
+</nav>
+{% endif %}
+
+<!-- Flash Messages -->
+<div class="flash-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                <span>{{ message }}</span>
+                <button onclick="this.parentElement.remove()">✕</button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+</div>
+
+<!-- Main Content -->
+<main class="main-content {% if not current_user.is_authenticated %}no-nav{% endif %}">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Bottom Nav (Mobile) -->
+{% if current_user.is_authenticated %}
+<nav class="bottom-nav">
+    <a href="{{ url_for('dashboard') }}" class="bottom-nav-item">
+        <span>🏠</span><small>Home</small>
+    </a>
+    {% if current_user.role == 'rider' %}
+    <a href="{{ url_for('create_ride') }}" class="bottom-nav-item">
+        <span>➕</span><small>New Ride</small>
+    </a>
+    {% endif %}
+    <a href="{{ url_for('profile') }}" class="bottom-nav-item">
+        <span>👤</span><small>Profile</small>
+    </a>
+    <a href="{{ url_for('logout') }}" class="bottom-nav-item">
+        <span>🚪</span><small>Logout</small>
+    </a>
+</nav>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
